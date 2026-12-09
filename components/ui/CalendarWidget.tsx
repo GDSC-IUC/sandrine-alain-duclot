@@ -13,12 +13,12 @@ const ALL_CELLS = [...BLANKS_BEFORE, ...DAYS_IN_MONTH];
 
 // Event details
 const EVENT = {
-  title: "Mariage de Sandrine & Alain",
+  title: "Mariage de Sandrine & Alain Duclot",
   description: "Nous sommes très heureux de célébrer avec vous.",
-  location: "Bafoussam, Cameroun",
-  // 23 Jan 2027, 10h–18h UTC+1 → UTC times
-  startUTC: "20270123T090000Z",
-  endUTC: "20270123T170000Z",
+  location: "Paroisse Sacré-Cœur de Ndiangdam & Place Saint-François, Bafoussam, Cameroun",
+  // 23 Jan 2027, 12h30–23h30 UTC+1 → UTC times
+  startUTC: "20270123T113000Z",
+  endUTC: "20270123T223000Z",
 };
 
 function buildGoogleUrl() {
@@ -37,8 +37,8 @@ function buildOutlookUrl() {
     path: "/calendar/action/compose",
     rru: "addevent",
     subject: EVENT.title,
-    startdt: "2027-01-23T10:00:00+01:00",
-    enddt: "2027-01-23T18:00:00+01:00",
+    startdt: "2027-01-23T12:30:00+01:00",
+    enddt: "2027-01-23T23:30:00+01:00",
     body: EVENT.description,
     location: EVENT.location,
   });
@@ -49,8 +49,8 @@ function buildYahooUrl() {
   const params = new URLSearchParams({
     v: "60",
     title: EVENT.title,
-    st: "20270123T090000Z",
-    et: "20270123T170000Z",
+    st: "20270123T113000Z",
+    et: "20270123T223000Z",
     desc: EVENT.description,
     in_loc: EVENT.location,
   });

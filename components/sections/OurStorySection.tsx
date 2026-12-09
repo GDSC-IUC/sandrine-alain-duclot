@@ -4,29 +4,49 @@ import { motion } from "framer-motion";
 
 const MILESTONES = [
   {
-    period: "Été 2019",
+    period: "An 2000",
     title: "La première rencontre",
     desc: "Un après-midi ordinaire qui allait changer nos vies à jamais. Un regard croisé, un sourire timide, et le monde s'est arrêté de tourner autour de nous.",
   },
   {
-    period: "Automne 2019",
+    period: "An 2000",
     title: "Le premier rendez-vous",
-    desc: "Un café qui a duré quatre heures. Les mots coulaient naturellement, comme si nos âmes se reconnaissaient depuis toujours. Nous savions déjà.",
+    desc: "Une rencontre qui a duré le temps d'un après-midi, pendant laquelle nos échanges nous ont permis de nous rendre compte que nous nous lancions dans une autre étape importante de notre vie.",
   },
   {
-    period: "Été 2021",
+    period: "An 2001",
     title: "Le voyage qui a tout scellé",
-    desc: "Sous le ciel étoilé de la Toscane, nous avons murmuré nos promesses. Ce voyage n'était pas une simple escapade — c'était le début de notre engagement.",
+    desc: "Partis de Douala, chef-lieu du département du Wouri, pour Eséka, chef-lieu du département du Nyong-et-Kellé, un week-end a marqué le début de notre véritable engagement.",
   },
   {
-    period: "Décembre 2025",
+    period: "An 2001",
     title: "La demande en mariage",
-    desc: "Au pied d'un arbre centenaire, dans le jardin de nos premiers pas ensemble, Alain a posé la question. Sandrine a dit oui avant même qu'il ne finisse sa phrase.",
+    desc: "Dans les domiciles de nos futurs beaux-parents, respectivement à Douala et Bazou, Alain Duclot a posé la question et Sandrine a répondu par OUI.",
+  },
+  {
+    period: "05 Janvier 2002",
+    title: "Le grand jour — Acte 1",
+    desc: "ACTE 1 : Au centre d'État civil de Déido et Akwa Nord, l'Officier dudit centre a prononcé leur union par le mariage après qu'ils ont déclaré vouloir l'un et l'autre se prendre pour époux.",
+  },
+  {
+    period: "10 Juillet 2007",
+    title: "Un autre grand jour — Acte 2",
+    desc: "ACTE 2 : Cérémonies traditionnelles de dot coutumière à Badjonzou.",
+  },
+  {
+    period: "14 Février 2026",
+    title: "La promesse réaffirmée",
+    desc: "Au cours d'une célébration de la fête de la Saint-Valentin, et entre tempêtes et victoires, Alain Duclot réaffirme à Sandrine avoir gardé sa promesse après 25 années, à savoir celle de célébrer leur mariage religieux.",
+  },
+  {
+    period: "Août 2026",
+    title: "L'annonce de la promesse",
+    desc: "Déclaration et annonce de la promesse devant le Curé de la Paroisse Sacré-Cœur de Ndiangdam à Bafoussam.",
   },
   {
     period: "23 Janvier 2027",
     title: "Le grand jour",
-    desc: "Nous devenons les gardiens d'une promesse. Entourés de ceux que nous aimons, nous scellerons notre amour pour l'éternité.",
+    desc: "Nous sommes devenus les gardiens d'une promesse. Entourés de ceux que nous aimons, nous scellerons notre amour pour l'éternité.",
   },
 ];
 
@@ -60,7 +80,10 @@ export default function OurStorySection() {
         /* Chaque élément de l'histoire */
         .timeline-item-custom {
             position: relative;
-            margin-bottom: 2.5rem;
+            margin-bottom: 2rem;
+        }
+        .timeline-item-custom:last-child {
+            margin-bottom: 0;
         }
 
         /* Les points sur la ligne */
@@ -131,7 +154,7 @@ export default function OurStorySection() {
               initial={{ opacity: 0, x: -20 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: index * 0.1 }}
+              transition={{ duration: 0.5, delay: Math.min(index * 0.05, 0.25) }}
               className="timeline-item-custom"
             >
               <div className="timeline-dot-custom"></div>

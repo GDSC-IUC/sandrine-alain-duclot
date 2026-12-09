@@ -129,8 +129,8 @@
 
     transform: translate(-50%, -50%);
 
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
 
     border-radius: 50%;
 
@@ -152,7 +152,7 @@
 
 /* Texte à l'intérieur du cachet */
 .envelope-seal::after {
-    content: 'S&A';
+    content: 'S&AD';
 
     position: absolute;
     inset: 0;
@@ -162,7 +162,8 @@
     justify-content: center;
 
     font-family: 'Playfair Display', Georgia, serif;
-    font-size: 11px;
+    font-size: 10px;
+    letter-spacing: -0.02em;
 
     color: white;
     font-weight: 600;

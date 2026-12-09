@@ -3,9 +3,42 @@
 import { motion } from "framer-motion";
 import React from "react";
 
+const PALETTE_COLORS = [
+  {
+    name: "Rose poudré",
+    hex: "#F1C9CD",
+    meaning: "Amour, tendresse et douceur",
+    className: "palette-blush",
+  },
+  {
+    name: "Rose soutenu",
+    hex: "#DB779B",
+    meaning: "Joie, affection et sérénité",
+    className: "palette-rose",
+  },
+  {
+    name: "Lilas pastel",
+    hex: "#D9A1D4",
+    meaning: "Élégance, délicatesse et grâce",
+    className: "palette-lavender",
+  },
+  {
+    name: "Violet profond",
+    hex: "#86437E",
+    meaning: "Profondeur, fidélité et engagement",
+    className: "palette-plum",
+  },
+  {
+    name: "Vert olive / sauge",
+    hex: "#A5A05A",
+    meaning: "Espérance, harmonie et équilibre",
+    className: "palette-olive",
+  },
+];
+
 export default function DressCodeSection() {
   return (
-    <section id="dresscode" className="relative w-full overflow-hidden flex flex-col items-center">
+    <section id="dress-code" className="relative w-full overflow-hidden flex flex-col items-center">
       <style dangerouslySetInnerHTML={{ __html: `
         :root {
             --rose: #DB779B;
@@ -15,7 +48,7 @@ export default function DressCodeSection() {
             --cream: #FFF9F5;
         }
 
-        #dresscode {
+        #dress-code {
             padding: 96px 16px;
             background: linear-gradient(
                 180deg,
@@ -26,7 +59,7 @@ export default function DressCodeSection() {
         }
 
         .dresscode-container {
-            max-width: 768px;
+            max-width: 1024px;
             margin: auto;
             position: relative;
             z-index: 10;
@@ -37,16 +70,18 @@ export default function DressCodeSection() {
         .palette-list {
             display: flex;
             flex-wrap: wrap;
-            align-items: flex-end;
+            align-items: flex-start;
             justify-content: center;
-            gap: 56px;
+            gap: 36px 24px;
         }
 
         .palette-item {
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 12px;
+            text-align: center;
+            gap: 10px;
+            width: 168px;
         }
 
         .swatch {
@@ -57,6 +92,7 @@ export default function DressCodeSection() {
             box-shadow: 0 4px 20px rgba(0,0,0,0.12);
             transition: transform 0.3s ease;
             cursor: pointer;
+            margin-bottom: 4px;
         }
 
         .swatch:hover {
@@ -69,6 +105,12 @@ export default function DressCodeSection() {
             inset: -5px;
             border-radius: 50%;
             border: 1.5px dashed rgba(134,67,126,0.2);
+        }
+
+        .palette-blush {
+            background: linear-gradient(135deg, #F1C9CD, #f7dfe1);
+            border: 1px solid rgba(134, 67, 126, 0.14);
+            box-shadow: 0 4px 20px rgba(241, 201, 205, 0.45);
         }
 
         .palette-rose {
@@ -92,7 +134,7 @@ export default function DressCodeSection() {
         }
 
         .palette-name {
-            color: rgba(134, 67, 126, 0.6);
+            color: rgba(134, 67, 126, 0.85);
             font-size: 12px;
             text-transform: uppercase;
             letter-spacing: 1px;
@@ -101,9 +143,17 @@ export default function DressCodeSection() {
         }
 
         .palette-code {
-            color: rgba(134, 67, 126, 0.3);
+            color: rgba(134, 67, 126, 0.55);
             font-size: 11px;
             font-family: monospace;
+        }
+
+        .palette-meaning {
+            color: #534247;
+            font-size: 13px;
+            line-height: 1.45;
+            font-family: 'DM Sans', sans-serif;
+            font-style: italic;
         }
 
         @keyframes floatSway {
@@ -120,7 +170,7 @@ export default function DressCodeSection() {
         }
 
         @media (max-width: 640px) {
-            #dresscode {
+            #dress-code {
                 padding: 70px 16px;
             }
             .dresscode-header {
@@ -130,7 +180,10 @@ export default function DressCodeSection() {
                 font-size: 28px;
             }
             .palette-list {
-                gap: 35px;
+                gap: 28px 16px;
+            }
+            .palette-item {
+                width: 144px;
             }
             .swatch {
                 width: 60px;
@@ -228,29 +281,14 @@ export default function DressCodeSection() {
           </p>
 
           <div className="palette-list">
-            <div className="palette-item">
-              <div className="swatch palette-rose"></div>
-              <span className="palette-name">Rose Poudré</span>
-              <code className="palette-code">#DB779B</code>
-            </div>
-
-            <div className="palette-item">
-              <div className="swatch palette-lavender"></div>
-              <span className="palette-name">Lavande</span>
-              <code className="palette-code">#D9A1D4</code>
-            </div>
-
-            <div className="palette-item">
-              <div className="swatch palette-plum"></div>
-              <span className="palette-name">Prune Profond</span>
-              <code className="palette-code">#86437E</code>
-            </div>
-
-            <div className="palette-item">
-              <div className="swatch palette-olive"></div>
-              <span className="palette-name">Olive Sauvage</span>
-              <code className="palette-code">#A5A05A</code>
-            </div>
+            {PALETTE_COLORS.map((color) => (
+              <div key={color.hex} className="palette-item">
+                <div className={`swatch ${color.className}`}></div>
+                <span className="palette-name">{color.name}</span>
+                <code className="palette-code">{color.hex}</code>
+                <span className="palette-meaning">{color.meaning}</span>
+              </div>
+            ))}
           </div>
         </motion.div>
 

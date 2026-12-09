@@ -6,8 +6,8 @@ const PROGRAM_DATA = [
   {
     id: "ceremony",
     title: "Cérémonie religieuse",
-    time: "15h00 — Église Saint-Jean-Baptiste",
-    desc: "Nous vous convions à partager ce moment sacré où nous échangerons nos vœux devant Dieu et nos proches. La cérémonie sera suivie d'un lâcher de pétales sur le parvis de l'église.",
+    time: "12h30 — Église du Mont Saint de la Paroisse Sacré-Cœur de Ndiangdam à Bafoussam",
+    desc: "Nous vous convions à partager ce moment sacré où nous échangerons nos consentements devant Dieu et nos proches.",
     icon: (
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 2v6"/><path d="M9 5h6"/><path d="M4 14v8"/><path d="M20 14v8"/><path d="M4 14l8-6 8 6"/><path d="M10 22v-4a2 2 0 0 1 4 0v4"/>
@@ -19,7 +19,7 @@ const PROGRAM_DATA = [
   {
     id: "cocktail",
     title: "Cocktail",
-    time: "17h00 — Jardins du Domaine de la Roseraie",
+    time: "14h30 — Jardin de la Paroisse Sacré-Cœur de Ndiangdam",
     desc: "Après la cérémonie, retrouvons-nous dans les jardins pour un cocktail d'accueil. Des saveurs raffinées, de bons moments partagés et une ambiance chaleureuse pour célébrer cette journée ensemble.",
     icon: (
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -32,7 +32,7 @@ const PROGRAM_DATA = [
   {
     id: "reception",
     title: "Réception & Soirée",
-    time: "19h30 — Salle des Fêtes du Domaine",
+    time: "20h00 — Salle des fêtes « PLACE SAINT FRANÇOIS » de Bafoussam",
     desc: "Le dîner sera servi dans la grande salle, suivi d'une soirée dansante jusqu'au bout de la nuit. Musique, danse, émotions et souvenirs seront au rendez-vous pour terminer cette magnifique journée.",
     icon: (
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -46,7 +46,7 @@ const PROGRAM_DATA = [
 
 export default function ProgramSection() {
   return (
-    <section id="program" className="flex flex-col items-center w-full">
+    <section id="programme" className="flex flex-col items-center w-full">
       <style dangerouslySetInnerHTML={{ __html: `
         :root {
             --rose: #DB779B;
@@ -56,7 +56,7 @@ export default function ProgramSection() {
             --cream: #FFF8F8; /* Harmonisé avec le fond du site */
         }
 
-        #program {
+        #programme {
             position: relative;
             padding: 96px 16px;
             overflow: hidden;
@@ -198,7 +198,7 @@ export default function ProgramSection() {
         }
 
         @media (max-width: 640px) {
-            #program {
+            #programme {
                 padding: 70px 16px;
             }
             .program-header {

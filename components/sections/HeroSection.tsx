@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 
 export default function HeroSection() {
   const [envelopeOpened, setEnvelopeOpened] = useState(false);
@@ -10,10 +10,13 @@ export default function HeroSection() {
   // Bloquer le scroll tant que l'enveloppe est visible
   useEffect(() => {
     if (!envelopeHidden) {
-      document.body.style.overflow = 'hidden';
+      document.body.style.overflow = "hidden";
     } else {
-      document.body.style.overflow = 'auto';
+      document.body.style.overflow = "auto";
     }
+    return () => {
+      document.body.style.overflow = "";
+    };
   }, [envelopeHidden]);
 
   const handleOpenEnvelope = () => {
@@ -75,14 +78,14 @@ export default function HeroSection() {
             pointerEvents: envelopeOpened ? "none" : "auto",
           }}
         >
-          Ouvrir l'invitation
+          Ouvrir l&apos;invitation
         </button>
       </div>
 
       {/* ── CONTENU PRINCIPAL (HERO) ── */}
       <section
         id="accueil"
-        className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden"
+        className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden py-24"
         style={{
           opacity: envelopeHidden ? 1 : 0,
           transition: "opacity 1.2s ease",
@@ -126,8 +129,11 @@ export default function HeroSection() {
               Les gardiens
             </h1>
             <h2 className="font-display text-5xl md:text-7xl italic font-normal">
-              d'une promesse
+              d&apos;une promesse
             </h2>
+            <p className="font-display italic text-base sm:text-lg md:text-xl text-white/90 max-w-xl mt-5 leading-relaxed">
+              « Entre tempête et victoire, nous avons gardé sa promesse 25 ans après »
+            </p>
           </motion.div>
 
           {/* Séparateur */}
@@ -200,44 +206,74 @@ export default function HeroSection() {
   );
 }
 
-// Composant Countdown spécifique au Hero 
+// Composant Countdown spécifique au Hero
+const TARGET_DATE_MS = new Date("2027-01-23T12:30:00+01:00").getTime();
+
+type CountdownValues = {
+  jours: number;
+  heures: number;
+  minutes: number;
+  secondes: number;
+};
+
+const COUNTDOWN_LABELS: (keyof CountdownValues)[] = [
+  "jours",
+  "heures",
+  "minutes",
+  "secondes",
+];
+
+function computeTimeLeft(): CountdownValues {
+  const diff = TARGET_DATE_MS - Date.now();
+  if (diff <= 0) {
+    return { jours: 0, heures: 0, minutes: 0, secondes: 0 };
+  }
+  return {
+    jours: Math.floor(diff / (1000 * 60 * 60 * 24)),
+    heures: Math.floor((diff / (1000 * 60 * 60)) % 24),
+    minutes: Math.floor((diff / 1000 / 60) % 60),
+    secondes: Math.floor((diff / 1000) % 60),
+  };
+}
+
 function HeroCountdown() {
-  const [timeLeft, setTimeLeft] = useState({
-    jours: 163,
-    heures: 18,
-    minutes: 38,
-    secondes: 11,
-  });
+  const [timeLeft, setTimeLeft] = useState<CountdownValues | null>(null);
 
   useEffect(() => {
-    const target = new Date("2027-01-23T10:00:00");
-    const interval = setInterval(() => {
-      const now = new Date();
-      const diff = target.getTime() - now.getTime();
+    let interval: ReturnType<typeof setInterval> | undefined;
 
-      if (diff <= 0) {
+    const tick = () => {
+      const next = computeTimeLeft();
+      setTimeLeft(next);
+      if (
+        interval !== undefined &&
+        next.jours === 0 &&
+        next.heures === 0 &&
+        next.minutes === 0 &&
+        next.secondes === 0
+      ) {
         clearInterval(interval);
-        setTimeLeft({ jours: 0, heures: 0, minutes: 0, secondes: 0 });
-        return;
+        interval = undefined;
       }
+    };
 
-      setTimeLeft({
-        jours: Math.floor(diff / (1000 * 60 * 60 * 24)),
-        heures: Math.floor((diff / (1000 * 60 * 60)) % 24),
-        minutes: Math.floor((diff / 1000 / 60) % 60),
-        secondes: Math.floor((diff / 1000) % 60),
-      });
-    }, 1000);
+    const immediateTimer = setTimeout(tick, 0);
+    interval = setInterval(tick, 1000);
 
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(immediateTimer);
+      if (interval !== undefined) {
+        clearInterval(interval);
+      }
+    };
   }, []);
 
   return (
-    <div className="flex items-center justify-center gap-8 md:gap-8">
-      {Object.entries(timeLeft).map(([label, value]) => (
+    <div className="flex items-center justify-center gap-3 sm:gap-6 md:gap-8">
+      {COUNTDOWN_LABELS.map((label) => (
         <div
           key={label}
-          className="flex flex-col items-center justify-center w-20 h-28 md:w-[105px] md:h-[115px] rounded-2xl md:rounded-[20px]"
+          className="flex flex-col items-center justify-center w-[74px] h-24 sm:w-20 sm:h-28 md:w-[105px] md:h-[115px] rounded-2xl md:rounded-[20px]"
           style={{
             background: "rgba(255, 255, 255, 0.12)",
             backdropFilter: "blur(6px)",
@@ -246,7 +282,7 @@ function HeroCountdown() {
           }}
         >
           <span className="font-display font-bold text-4xl md:text-[44px] text-white tracking-wide">
-            {value.toString()}
+            {timeLeft !== null ? timeLeft[label].toString() : "--"}
           </span>
           <span className="font-sans text-[9px] md:text-[10px] uppercase tracking-[0.2em] text-white/90 mt-1 md:mt-2 font-medium">
             {label}

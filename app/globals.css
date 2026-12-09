@@ -287,10 +287,16 @@ body {
 .pass-card-front,
 .pass-card-back {
   position: absolute;
+  top: 0;
+  left: 0;
   width: 100%;
   height: 100%;
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
+}
+
+.pass-card-front {
+  transform: rotateY(0deg);
 }
 
 .pass-card-back {

@@ -9,14 +9,14 @@ const VENUES = [
   {
     id: "ceremonie",
     label: "Cérémonie & Cocktail",
-    name: "Paroisse Sacré-Cœur & Jardin",
-    time: "10h00 & 13h00", // Combined time
+    name: "Paroisse Sacré-Cœur de Ndiangdam & Jardin",
+    time: "12h30 & 14h30",
     icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 2v6"/><path d="M9 5h6"/><path d="M4 14v8"/><path d="M20 14v8"/><path d="M4 14l8-6 8 6"/><path d="M10 22v-4a2 2 0 0 1 4 0v4"/>
       </svg>
     ),
-    address: "Ndiandam, Bafoussam, Cameroun",
+    address: "Ndiangdam, Bafoussam, Cameroun",
     description: "Notre union sacrée sera célébrée à la Paroisse Sacré-Cœur. Le cocktail d'accueil se tiendra ensuite juste à côté, dans les jardins fleuris de l'église.",
     gmapQuery: "Paroisse+Sacre+Coeur+Ndiandam+Bafoussam+Cameroun",
     iconColor: "#984063",
@@ -25,8 +25,8 @@ const VENUES = [
   {
     id: "soiree",
     label: "Soirée de Gala",
-    name: "Salle de Fête St-François",
-    time: "18h00",
+    name: "Salle des fêtes « Place Saint-François »",
+    time: "20h00",
     icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
@@ -36,7 +36,7 @@ const VENUES = [
     description: "La soirée se poursuivra avec un dîner de gala inoubliable dans une ambiance chaleureuse et lumineuse.",
     gmapQuery: "PLACE+SAINT+FRANCOIS+BAFOUSSAM",
     iconColor: "#894681",
-    iframe: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d13358.709392568237!2d10.4469500217188!3d5.482280306368734!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x105f853f0623c2eb%3A0x3742737c531837e1!2sPLACE%20SAINT%20FRANCOIS%20BAFOUSSAM!5e0!3m2!1sde!2scm!4v1786616726936!5m2!1sde!2scm",
+    iframe: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d13358.709392568237!2d10.4469500217188!3d5.482280306368734!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x105f853f0623c2eb%3A0x3742737c531837e1!2sPLACE%20SAINT%20FRANCOIS%20BAFOUSSAM!5e0!3m2!1sfr!2scm!4v1786616726936!5m2!1sfr!2scm",
   },
 ];
 
@@ -56,7 +56,7 @@ export default function VenueSection() {
           <span className="text-rose text-xl">❀</span>
         </div>
         <p className="font-sans text-body-lg text-on-surface-variant max-w-xl mx-auto">
-          Deux lieux, une seule journée de bonheur et d'amour à Bafoussam.
+          Deux lieux, une seule journée de bonheur et d&apos;amour à Bafoussam.
         </p>
       </div>
 
