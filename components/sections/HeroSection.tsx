@@ -132,7 +132,7 @@ export default function HeroSection() {
               d&apos;une promesse
             </h2>
             <p className="font-display italic text-base sm:text-lg md:text-xl text-white/90 max-w-xl mt-5 leading-relaxed">
-              « Entre tempête et victoire, nous avons gardé sa promesse 25 ans après »
+              « Entre tempêtes et victoires, nous avons gardé sa promesse 25 ans après »
             </p>
           </motion.div>
 

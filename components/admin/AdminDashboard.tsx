@@ -1075,7 +1075,7 @@ export default function AdminDashboard() {
         )}
 
         {actionFeedback && (
-          <div className="p-3.5 rounded-xl bg-[#A5A05A]/15 border border-[#A5A05A]/45 text-[#4c491d] font-sans text-xs font-semibold">
+          <div className="p-3.5 rounded-xl bg-[#92A87E]/15 border border-[#92A87E]/45 text-[#3f5231] font-sans text-xs font-semibold">
             ✓ {actionFeedback}
           </div>
         )}
@@ -1087,7 +1087,7 @@ export default function AdminDashboard() {
             label="Confirmés"
             value={String(stats.confirmedCount)}
             subtitle={`${stats.totalExpectedGuests} personne${stats.totalExpectedGuests > 1 ? "s" : ""} attendue${stats.totalExpectedGuests > 1 ? "s" : ""}`}
-            accent="olive"
+            accent="sage"
           />
           <StatCard label="Absents" value={String(stats.declinedCount)} accent="rose" />
           <StatCard
@@ -1294,7 +1294,7 @@ export default function AdminDashboard() {
                               {/* Statut */}
                               <td className="py-3.5 px-4 align-top">
                                 {guest.attending ? (
-                                  <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-[#A5A05A]/15 text-[#5a5625] border border-[#A5A05A]/35">
+                                  <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-[#92A87E]/15 text-[#4b613b] border border-[#92A87E]/35">
                                     Confirmé
                                   </span>
                                 ) : (
@@ -1446,7 +1446,7 @@ export default function AdminDashboard() {
                           </div>
 
                           {guest.attending ? (
-                            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-[#A5A05A]/15 text-[#5a5625] border border-[#A5A05A]/35 flex-shrink-0">
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-[#92A87E]/15 text-[#4b613b] border border-[#92A87E]/35 flex-shrink-0">
                               Confirmé
                             </span>
                           ) : (
@@ -1809,11 +1809,11 @@ function StatCard({
   label: string;
   value: string;
   subtitle?: string;
-  accent?: "default" | "olive" | "rose" | "plum" | "emerald";
+  accent?: "default" | "sage" | "rose" | "plum" | "emerald";
 }) {
   const valueClass =
-    accent === "olive"
-      ? "text-[#6c682f]"
+    accent === "sage"
+      ? "text-[#587046]"
       : accent === "rose"
         ? "text-primary"
         : accent === "emerald"

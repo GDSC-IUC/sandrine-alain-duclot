@@ -11,7 +11,7 @@ const MILESTONES = [
   {
     period: "An 2000",
     title: "Le premier rendez-vous",
-    desc: "Une rencontre qui a duré le temps d'un après-midi, pendant laquelle nos échanges nous ont permis de nous rendre compte que nous nous lancions dans une autre étape importante de notre vie.",
+    desc: "Une rencontre qui a duré le temps d'un après-midi, pendant laquelle nos échanges nous ont permis de nous rendre compte que nous nous lancions dans une autre étape importante de nos vies.",
   },
   {
     period: "An 2001",
@@ -21,22 +21,22 @@ const MILESTONES = [
   {
     period: "An 2001",
     title: "La demande en mariage",
-    desc: "Dans les domiciles de nos futurs beaux-parents, respectivement à Douala et Bazou, Alain Duclot a posé la question et Sandrine a répondu par OUI.",
+    desc: "Alain Duclot et Sandrine, après avoir réfléchi ensemble sur le devenir de leur relation amoureuse, ont pris la résolution de se rendre aux domiciles des parents et futurs beaux-parents, pour rendre effective la demande en mariage.",
   },
   {
-    period: "05 Janvier 2002",
+    period: "05 Décembre 2002",
     title: "Le grand jour — Acte 1",
-    desc: "ACTE 1 : Au centre d'État civil de Déido et Akwa Nord, l'Officier dudit centre a prononcé leur union par le mariage après qu'ils ont déclaré vouloir l'un et l'autre se prendre pour époux.",
+    desc: "ACTE 1 : Au centre d'État civil de Déido et Akwa Nord, l'Officier dudit centre a prononcé leur union par le mariage civil après qu'ils ont déclaré vouloir l'un et l'autre se prendre pour époux.",
   },
   {
-    period: "10 Juillet 2007",
+    period: "05 Décembre 2007",
     title: "Un autre grand jour — Acte 2",
-    desc: "ACTE 2 : Cérémonies traditionnelles de dot coutumière à Badjonzou.",
+    desc: "ACTE 2 : Pour une union traditionnelle selon les rites et coutumes locaux, le mariage coutumier s'est célébré à Badjonzou par Bazou.",
   },
   {
     period: "14 Février 2026",
     title: "La promesse réaffirmée",
-    desc: "Au cours d'une célébration de la fête de la Saint-Valentin, et entre tempêtes et victoires, Alain Duclot réaffirme à Sandrine avoir gardé sa promesse après 25 années, à savoir celle de célébrer leur mariage religieux.",
+    desc: "Au cours d'une célébration de la fête de la Saint-Valentin, Alain Duclot réaffirme à Sandrine avoir gardé sa promesse, à savoir : celle de célébrer leur mariage religieux.",
   },
   {
     period: "Août 2026",
@@ -72,7 +72,7 @@ export default function OurStorySection() {
                 180deg,
                 #DB779B, /* wp = rose */
                 #86437E, /* wp = plum */
-                #A5A05A  /* wo = olive */
+                #92A87E  /* wo = sage */
             );
             border-radius: 2px;
         }
@@ -131,7 +131,7 @@ export default function OurStorySection() {
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
-          <p className="font-sans text-xs tracking-[0.3em] uppercase mb-3 text-[#A5A05A]">
+          <p className="font-sans text-xs tracking-[0.3em] uppercase mb-3 text-[#92A87E]">
             Comment tout a commencé
           </p>
 
@@ -159,7 +159,7 @@ export default function OurStorySection() {
             >
               <div className="timeline-dot-custom"></div>
 
-              <p className="font-sans text-xs tracking-[0.2em] uppercase mb-1 text-[#A5A05A]">
+              <p className="font-sans text-xs tracking-[0.2em] uppercase mb-1 text-[#92A87E]">
                 {milestone.period}
               </p>
 

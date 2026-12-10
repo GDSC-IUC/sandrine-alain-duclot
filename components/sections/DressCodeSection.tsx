@@ -17,22 +17,22 @@ const PALETTE_COLORS = [
     className: "palette-rose",
   },
   {
-    name: "Lilas pastel",
+    name: "Lilas / Lavande",
     hex: "#D9A1D4",
-    meaning: "Élégance, délicatesse et grâce",
+    meaning: "Foi et sérénité",
     className: "palette-lavender",
   },
   {
     name: "Violet profond",
     hex: "#86437E",
-    meaning: "Profondeur, fidélité et engagement",
+    meaning: "Richesse spirituelle et clairvoyance",
     className: "palette-plum",
   },
   {
-    name: "Vert olive / sauge",
-    hex: "#A5A05A",
-    meaning: "Espérance, harmonie et équilibre",
-    className: "palette-olive",
+    name: "Vert sauge",
+    hex: "#92A87E",
+    meaning: "Renaissance, vitalité, restauration et renouveau",
+    className: "palette-sage",
   },
 ];
 
@@ -44,7 +44,7 @@ export default function DressCodeSection() {
             --rose: #DB779B;
             --lavender: #D9A1D4;
             --plum: #86437E;
-            --olive: #A5A05A;
+            --sage: #92A87E;
             --cream: #FFF9F5;
         }
 
@@ -128,9 +128,9 @@ export default function DressCodeSection() {
             box-shadow: 0 4px 20px rgba(134,67,126,0.3);
         }
 
-        .palette-olive {
-            background: linear-gradient(135deg, #A5A05A, #c8c48a);
-            box-shadow: 0 4px 20px rgba(165,160,90,0.3);
+        .palette-sage {
+            background: linear-gradient(135deg, #92A87E, #b2c5a1);
+            box-shadow: 0 4px 20px rgba(146, 168, 126, 0.35);
         }
 
         .palette-name {
@@ -218,7 +218,7 @@ export default function DressCodeSection() {
         viewBox="0 0 200 200"
         fill="none"
       >
-        <path d="M0 200 C30 160 60 120 95 85" stroke="#A5A05A" strokeWidth="1" opacity="0.4" />
+        <path d="M0 200 C30 160 60 120 95 85" stroke="#92A87E" strokeWidth="1" opacity="0.4" />
         <ellipse cx="95" cy="85" rx="8" ry="13" fill="#DB779B" opacity="0.35" transform="rotate(-15,95,85)" />
         <ellipse cx="105" cy="80" rx="7" ry="12" fill="#D9A1D4" opacity="0.3" transform="rotate(35,105,80)" />
         <circle cx="95" cy="85" r="5" fill="#D9A1D4" opacity="0.4" />
@@ -242,7 +242,7 @@ export default function DressCodeSection() {
         viewBox="0 0 200 200"
         fill="none"
       >
-        <path d="M0 200 C30 160 60 120 95 85" stroke="#A5A05A" strokeWidth="1" opacity="0.4" />
+        <path d="M0 200 C30 160 60 120 95 85" stroke="#92A87E" strokeWidth="1" opacity="0.4" />
         <ellipse cx="95" cy="85" rx="8" ry="13" fill="#D9A1D4" opacity="0.35" transform="rotate(10,95,85)" />
         <ellipse cx="85" cy="90" rx="7" ry="12" fill="#DB779B" opacity="0.3" transform="rotate(-50,85,90)" />
         <circle cx="95" cy="85" r="5" fill="#DB779B" opacity="0.4" />

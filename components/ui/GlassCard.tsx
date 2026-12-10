@@ -44,8 +44,8 @@ function FloralCorner({ className = "" }: { className?: string }) {
       <circle cx="8" cy="8" r="3" fill="#D9A1D4" opacity="0.7" />
       <circle cx="8" cy="14" r="1.5" fill="#DB779B" opacity="0.5" />
       <circle cx="14" cy="8" r="1.5" fill="#DB779B" opacity="0.5" />
-      <circle cx="20" cy="5" r="2" fill="#A5A05A" opacity="0.6" />
-      <circle cx="5" cy="20" r="2" fill="#A5A05A" opacity="0.6" />
+      <circle cx="20" cy="5" r="2" fill="#92A87E" opacity="0.6" />
+      <circle cx="5" cy="20" r="2" fill="#92A87E" opacity="0.6" />
       {/* Small petals */}
       <ellipse cx="8" cy="4" rx="1.5" ry="3" fill="#DB779B" opacity="0.5" transform="rotate(-30 8 4)" />
       <ellipse cx="4" cy="8" rx="1.5" ry="3" fill="#D9A1D4" opacity="0.5" transform="rotate(60 4 8)" />

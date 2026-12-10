@@ -6,7 +6,7 @@ const PROGRAM_DATA = [
   {
     id: "ceremony",
     title: "Cérémonie religieuse",
-    time: "12h30 — Église du Mont Saint de la Paroisse Sacré-Cœur de Ndiangdam à Bafoussam",
+    time: "12h30 — Église du Mont Saint Jean de la Paroisse Sacré-Cœur de Ndiangdam à Bafoussam",
     desc: "Nous vous convions à partager ce moment sacré où nous échangerons nos consentements devant Dieu et nos proches.",
     icon: (
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -52,7 +52,7 @@ export default function ProgramSection() {
             --rose: #DB779B;
             --lavender: #D9A1D4;
             --plum: #86437E;
-            --olive: #A5A05A;
+            --sage: #92A87E;
             --cream: #FFF8F8; /* Harmonisé avec le fond du site */
         }
 
@@ -138,7 +138,7 @@ export default function ProgramSection() {
         }
 
         .reception-header {
-            background: linear-gradient(135deg, rgba(165, 160, 90, 0.08) 0%, rgba(217, 161, 212, 0.08) 100%);
+            background: linear-gradient(135deg, rgba(146, 168, 126, 0.08) 0%, rgba(217, 161, 212, 0.08) 100%);
         }
 
         .program-icon {
@@ -161,7 +161,7 @@ export default function ProgramSection() {
         }
 
         .reception-icon {
-            background: linear-gradient(135deg, var(--olive), #8a8545);
+            background: linear-gradient(135deg, var(--sage), #758c62);
         }
 
         .program-info {

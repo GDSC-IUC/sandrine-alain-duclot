@@ -233,8 +233,8 @@ export default function GuestbookSection() {
                 <div
                   className="p-3 rounded-xl font-sans text-xs border"
                   style={{
-                    backgroundColor: "rgba(165, 160, 90, 0.14)",
-                    borderColor: "rgba(165, 160, 90, 0.4)",
+                    backgroundColor: "rgba(146, 168, 126, 0.16)",
+                    borderColor: "rgba(146, 168, 126, 0.45)",
                     color: "#534247",
                   }}
                 >

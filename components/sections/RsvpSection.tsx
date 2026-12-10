@@ -40,7 +40,7 @@ interface RsvpResult {
 
 const CONFETTI_PIECES = Array.from({ length: 24 }, (_, i) => ({
   left: `${(i * 41 + 7) % 96}%`,
-  color: ["#DB779B", "#D9A1D4", "#A5A05A", "#FFF8F8", "#86437E"][i % 5],
+  color: ["#DB779B", "#D9A1D4", "#92A87E", "#FFF8F8", "#86437E"][i % 5],
   driftX: ((i % 7) - 3) * 30,
   duration: 2 + (i % 4) * 0.35,
   delay: (i % 5) * 0.1,
@@ -591,7 +591,7 @@ function DigitalPass({ guest, flipped, onFlip }: { guest: RsvpResult; flipped: b
               </div>
               <div className="text-right">
                 <p className="font-sans text-[10px] text-on-surface-variant uppercase tracking-wider">Accès</p>
-                <p className="font-sans text-xs font-semibold" style={{ color: guest.attending ? "#A5A05A" : "#ba1a1a" }}>
+                <p className="font-sans text-xs font-semibold" style={{ color: guest.attending ? "#738A5F" : "#ba1a1a" }}>
                   {guest.attending ? "✓ Confirmé" : "Absent(e)"}
                 </p>
               </div>
@@ -791,7 +791,7 @@ const PrintablePass = forwardRef<HTMLDivElement, { guest: RsvpResult }>(function
                     margin: 0,
                     fontSize: "14px",
                     fontWeight: 700,
-                    color: guest.attending ? "#6F6B35" : "#BA1A1A",
+                    color: guest.attending ? "#556B43" : "#BA1A1A",
                   }}
                 >
                   {guest.attending ? "✓ Confirmé(e)" : "Absent(e)"}

@@ -1014,7 +1014,7 @@ function getBannerStyle(status: VerifyStatus) {
     case "valid":
       return {
         title: "Passe valide",
-        wrapperClass: "bg-[#A5A05A]/15 border-[#A5A05A]/50 text-[#4c491d]",
+        wrapperClass: "bg-[#92A87E]/15 border-[#92A87E]/50 text-[#3f5231]",
         icon: <IconCheckCircle />,
       };
     case "checked_in":
