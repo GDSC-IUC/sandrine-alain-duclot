@@ -256,6 +256,8 @@ export default function AdminDashboard() {
   const [togglingCheckInIds, setTogglingCheckInIds] = useState<Record<string, boolean>>({});
   const [deletingGuestIds, setDeletingGuestIds] = useState<Record<string, boolean>>({});
   const [deletingEntryIds, setDeletingEntryIds] = useState<Record<string, boolean>>({});
+  const [selectedEntryIds, setSelectedEntryIds] = useState<string[]>([]);
+  const [bulkDeletingEntries, setBulkDeletingEntries] = useState(false);
 
   // QR Preview Modal
   const [previewGuest, setPreviewGuest] = useState<AdminGuest | null>(null);
@@ -279,6 +281,7 @@ export default function AdminDashboard() {
       if (guestsRes.status === 401 || guestbookRes.status === 401) {
         setAuthState("unauthenticated");
         setAuthError("Votre session a expiré. Veuillez vous reconnecter.");
+        setSelectedEntryIds([]);
         return;
       }
 
@@ -293,9 +296,17 @@ export default function AdminDashboard() {
       }
 
       const nextGuests = guestsJson.guests ?? [];
+      const nextEntries = guestbookJson.entries ?? [];
       setGuests(nextGuests);
       setStats(guestsJson.stats ?? computeStats(nextGuests));
-      setGuestbookEntries(guestbookJson.entries ?? []);
+      setGuestbookEntries(nextEntries);
+      setSelectedEntryIds((prev) => {
+        if (prev.length === 0) return prev;
+        const validIds = new Set(
+          nextEntries.map(getEntryId).filter((id) => id.length > 0)
+        );
+        return Array.from(new Set(prev.filter((id) => validIds.has(id))));
+      });
     } catch (err) {
       setDataError(
         err instanceof Error ? err.message : "Erreur lors du chargement des données."
@@ -394,6 +405,8 @@ export default function AdminDashboard() {
     setGuests([]);
     setStats(EMPTY_STATS);
     setGuestbookEntries([]);
+    setSelectedEntryIds([]);
+    setBulkDeletingEntries(false);
     setTableDrafts({});
     setPreviewGuest(null);
     setDataError(null);
@@ -569,6 +582,8 @@ export default function AdminDashboard() {
   };
 
   const handleDeleteGuestbookEntry = async (entry: AdminGuestbookEntry) => {
+    if (bulkDeletingEntries) return;
+
     const confirmed = window.confirm(
       `Supprimer le message de ${entry.authorName} du Livre d'Or ?`
     );
@@ -588,6 +603,7 @@ export default function AdminDashboard() {
       if (res.status === 401) {
         setAuthState("unauthenticated");
         setAuthError("Votre session a expiré. Veuillez vous reconnecter.");
+        setSelectedEntryIds([]);
         return;
       }
 
@@ -597,6 +613,7 @@ export default function AdminDashboard() {
       }
 
       setGuestbookEntries((prev) => prev.filter((item) => getEntryId(item) !== id));
+      setSelectedEntryIds((prev) => prev.filter((selectedId) => selectedId !== id));
       showTemporaryFeedback(`Message de ${entry.authorName} supprimé.`);
     } catch (err) {
       setDataError(err instanceof Error ? err.message : "Erreur lors de la suppression du vœu.");
@@ -606,6 +623,161 @@ export default function AdminDashboard() {
         delete copy[id];
         return copy;
       });
+    }
+  };
+
+  const allEntryIds = useMemo(
+    () =>
+      Array.from(
+        new Set(guestbookEntries.map(getEntryId).filter((id) => id.length > 0))
+      ),
+    [guestbookEntries]
+  );
+
+  const selectedEntryIdSet = useMemo(
+    () => new Set(selectedEntryIds),
+    [selectedEntryIds]
+  );
+
+  const selectedCount = selectedEntryIds.length;
+  const allEntriesSelected =
+    allEntryIds.length > 0 && selectedEntryIds.length === allEntryIds.length;
+
+  const handleToggleEntrySelection = (id: string) => {
+    if (!id || bulkDeletingEntries) return;
+    setSelectedEntryIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleToggleSelectAllEntries = () => {
+    if (bulkDeletingEntries || allEntryIds.length === 0) return;
+    setSelectedEntryIds(allEntriesSelected ? [] : allEntryIds);
+  };
+
+  const handleBulkDeleteSelectedEntries = async () => {
+    if (selectedEntryIds.length === 0 || bulkDeletingEntries) return;
+
+    const count = selectedEntryIds.length;
+    const confirmed = window.confirm(
+      `Supprimer ${count} message${count > 1 ? "s" : ""} sélectionné${count > 1 ? "s" : ""} du Livre d'Or ? Cette action est irréversible.`
+    );
+    if (!confirmed) return;
+
+    const idsToDelete = [...selectedEntryIds];
+    setBulkDeletingEntries(true);
+    setDataError(null);
+
+    try {
+      let totalRemoved = 0;
+
+      for (let i = 0; i < idsToDelete.length; i += 500) {
+        const chunk = idsToDelete.slice(i, i + 500);
+        const res = await fetch("/api/admin/guestbook", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ids: chunk }),
+        });
+
+        if (res.status === 401) {
+          setAuthState("unauthenticated");
+          setAuthError("Votre session a expiré. Veuillez vous reconnecter.");
+          setSelectedEntryIds([]);
+          return;
+        }
+
+        const json = (await res.json()) as {
+          success?: boolean;
+          deletedCount?: number;
+          error?: string;
+        };
+        if (!res.ok) {
+          throw new Error(
+            json.error ?? "Impossible de supprimer les messages sélectionnés."
+          );
+        }
+
+        const chunkSet = new Set(chunk);
+        setGuestbookEntries((prev) =>
+          prev.filter((item) => !chunkSet.has(getEntryId(item)))
+        );
+        setSelectedEntryIds((prev) =>
+          prev.filter((selectedId) => !chunkSet.has(selectedId))
+        );
+        totalRemoved +=
+          typeof json.deletedCount === "number" ? json.deletedCount : chunk.length;
+      }
+
+      setSelectedEntryIds([]);
+      showTemporaryFeedback(
+        `${totalRemoved} message${totalRemoved > 1 ? "s" : ""} supprimé${totalRemoved > 1 ? "s" : ""} du Livre d'Or.`
+      );
+    } catch (err) {
+      setDataError(
+        err instanceof Error
+          ? err.message
+          : "Erreur lors de la suppression groupée des messages."
+      );
+    } finally {
+      setBulkDeletingEntries(false);
+    }
+  };
+
+  const handleDeleteAllGuestbookEntries = async () => {
+    if (guestbookEntries.length === 0 || bulkDeletingEntries) return;
+
+    const totalCount = guestbookEntries.length;
+    const confirmMessage =
+      totalCount === 1
+        ? "Attention : supprimer définitivement le seul message (1) du Livre d'Or ? Cette action est irréversible."
+        : `Attention : supprimer définitivement tous les ${totalCount} messages du Livre d'Or ? Cette action est irréversible.`;
+    const confirmed = window.confirm(confirmMessage);
+    if (!confirmed) return;
+
+    setBulkDeletingEntries(true);
+    setDataError(null);
+
+    try {
+      const res = await fetch("/api/admin/guestbook", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deleteAll: true }),
+      });
+
+      if (res.status === 401) {
+        setAuthState("unauthenticated");
+        setAuthError("Votre session a expiré. Veuillez vous reconnecter.");
+        setSelectedEntryIds([]);
+        return;
+      }
+
+      const json = (await res.json()) as {
+        success?: boolean;
+        deletedCount?: number;
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(
+          json.error ?? "Impossible de supprimer tous les messages."
+        );
+      }
+
+      setGuestbookEntries([]);
+      setSelectedEntryIds([]);
+
+      const removedCount =
+        typeof json.deletedCount === "number" ? json.deletedCount : totalCount;
+      showTemporaryFeedback(
+        `Livre d'Or vidé (${removedCount} message${removedCount > 1 ? "s" : ""} supprimé${removedCount > 1 ? "s" : ""}).`
+      );
+    } catch (err) {
+      setDataError(
+        err instanceof Error
+          ? err.message
+          : "Erreur lors de la suppression de tous les messages."
+      );
+    } finally {
+      setBulkDeletingEntries(false);
     }
   };
 
@@ -870,7 +1042,7 @@ export default function AdminDashboard() {
             <button
               type="button"
               onClick={() => void loadDashboardData({ silent: true })}
-              disabled={refreshing || loadingData}
+              disabled={refreshing || loadingData || bulkDeletingEntries}
               className="px-3.5 py-2 rounded-full font-sans text-xs font-semibold border border-outline-variant/80 bg-white/80 text-on-surface hover:border-plum transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
             >
               <IconRefresh spinning={refreshing || loadingData} />
@@ -1391,7 +1563,7 @@ export default function AdminDashboard() {
         ) : (
           /* ── TAB 3: LIVRE D'OR ── */
           <section className="space-y-4">
-            <div className="glass rounded-2xl p-5 border border-white/75 flex items-center justify-between gap-3">
+            <div className="glass rounded-2xl p-5 border border-white/75 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div>
                 <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.22em] text-primary">
                   Modération des messages
@@ -1400,6 +1572,54 @@ export default function AdminDashboard() {
                   Livre d&apos;Or ({guestbookEntries.length})
                 </h2>
               </div>
+
+              {guestbookEntries.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <label
+                    className={`px-3.5 py-2 rounded-full font-sans text-xs font-semibold border transition-colors inline-flex items-center gap-2 select-none ${
+                      bulkDeletingEntries || allEntryIds.length === 0
+                        ? "opacity-50 cursor-not-allowed bg-white/75 border-outline-variant/60 text-on-surface-variant"
+                        : allEntriesSelected
+                          ? "bg-plum/10 border-plum/50 text-plum cursor-pointer"
+                          : "bg-white/85 border-outline-variant/80 text-on-surface hover:border-plum hover:text-plum cursor-pointer"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={allEntriesSelected}
+                      disabled={bulkDeletingEntries || allEntryIds.length === 0}
+                      onChange={handleToggleSelectAllEntries}
+                      className="h-4 w-4 rounded border-outline-variant text-plum accent-[#86437E] cursor-pointer disabled:cursor-not-allowed"
+                    />
+                    <span>
+                      {allEntriesSelected ? "Tout désélectionner" : "Tout sélectionner"}
+                      {selectedCount > 0 && ` (${selectedCount}/${allEntryIds.length})`}
+                    </span>
+                  </label>
+
+                  {selectedCount > 0 && (
+                    <button
+                      type="button"
+                      disabled={bulkDeletingEntries}
+                      onClick={() => void handleBulkDeleteSelectedEntries()}
+                      className="px-3.5 py-2 rounded-full font-sans text-xs font-semibold text-white bg-error hover:bg-error/90 shadow-petal-shadow transition-all inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {bulkDeletingEntries ? <IconSpinner size={13} /> : <IconTrash />}
+                      <span>Supprimer la sélection ({selectedCount})</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={bulkDeletingEntries}
+                    onClick={() => void handleDeleteAllGuestbookEntries()}
+                    className="px-3.5 py-2 rounded-full font-sans text-xs font-semibold text-error border border-red-200 bg-red-50/70 hover:bg-red-100/80 hover:border-red-300 transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {bulkDeletingEntries ? <IconSpinner size={13} /> : <IconTrash />}
+                    <span>Tout supprimer</span>
+                  </button>
+                </div>
+              )}
             </div>
 
             {guestbookEntries.length === 0 ? (
@@ -1416,12 +1636,27 @@ export default function AdminDashboard() {
                 {guestbookEntries.map((entry) => {
                   const id = getEntryId(entry);
                   const isDeleting = Boolean(deletingEntryIds[id]);
+                  const isSelected = Boolean(id) && selectedEntryIdSet.has(id);
                   return (
                     <article
                       key={id || `${entry.authorName}-${entry.createdAt}`}
-                      className="glass rounded-2xl p-5 border border-white/75 flex flex-col justify-between gap-4"
+                      className={`glass rounded-2xl p-5 border flex flex-col justify-between gap-4 transition-all ${
+                        isSelected
+                          ? "border-plum/60 ring-1 ring-plum/20 bg-rose/5"
+                          : "border-white/75"
+                      }`}
                     >
                       <div className="flex items-start gap-3">
+                        <div className="pt-1 flex-shrink-0">
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            disabled={!id || bulkDeletingEntries || isDeleting}
+                            onChange={() => handleToggleEntrySelection(id)}
+                            aria-label={`Sélectionner le message de ${entry.authorName}`}
+                            className="h-4 w-4 rounded border-outline-variant text-plum accent-[#86437E] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                          />
+                        </div>
                         <div
                           className="w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center font-display font-bold text-white"
                           style={{ background: "linear-gradient(135deg, #DB779B, #86437E)" }}
@@ -1446,9 +1681,9 @@ export default function AdminDashboard() {
                       <div className="flex justify-end pt-2 border-t border-outline-variant/25">
                         <button
                           type="button"
-                          disabled={isDeleting || !id}
+                          disabled={isDeleting || bulkDeletingEntries || !id}
                           onClick={() => void handleDeleteGuestbookEntry(entry)}
-                          className="px-3 py-1.5 rounded-full font-sans text-xs font-semibold text-error border border-red-200 bg-white/80 hover:bg-red-50 transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                          className="px-3 py-1.5 rounded-full font-sans text-xs font-semibold text-error border border-red-200 bg-white/80 hover:bg-red-50 transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {isDeleting ? <IconSpinner size={13} /> : <IconTrash />}
                           Supprimer
