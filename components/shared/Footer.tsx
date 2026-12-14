@@ -47,6 +47,32 @@ export default function Footer() {
           <span className="hidden md:block w-1 h-1 rounded-full bg-outline-variant" />
           <p>Bafoussam, Cameroun</p>
         </div>
+
+        <a
+          href="https://www.linkedin.com/in/at-dev10/"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Profil LinkedIn de at-dev"
+          className="group mt-6 inline-flex items-center gap-1.5 rounded-full border border-outline-variant/40 bg-white/40 px-4 py-1.5 font-sans text-xs text-on-surface-variant/85 backdrop-blur-sm transition-all duration-300 hover:bg-rose/10 hover:border-rose/40 hover:-translate-y-0.5 hover:shadow-glass focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose/50"
+        >
+          <span>Fait avec</span>
+          <span
+            aria-hidden="true"
+            className="inline-block text-rose transition-transform duration-300 group-hover:scale-125"
+          >
+            ♥
+          </span>
+          <span>par</span>
+          <span className="font-semibold text-plum transition-colors duration-300 group-hover:text-primary">
+            at-dev
+          </span>
+          <span
+            aria-hidden="true"
+            className="inline-block text-[11px] text-on-surface-variant/70 transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+          >
+            ↗
+          </span>
+        </a>
       </div>
     </footer>
   );
