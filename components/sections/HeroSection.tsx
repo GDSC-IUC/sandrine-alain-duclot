@@ -1,31 +1,84 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 
-export default function HeroSection() {
-  const [envelopeOpened, setEnvelopeOpened] = useState(false);
-  const [envelopeHidden, setEnvelopeHidden] = useState(false);
+const ENVELOPE_STORAGE_KEY = "wedding_sandrine_alain_envelope_opened";
 
-  // Bloquer le scroll tant que l'enveloppe est visible
+type EnvelopeStage = "checking" | "closed" | "opening" | "hidden";
+
+export default function HeroSection() {
+  const [envelopeStage, setEnvelopeStage] = useState<EnvelopeStage>("checking");
+  const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showEnvelopeOverlay =
+    envelopeStage === "closed" || envelopeStage === "opening";
+  const isEnvelopeOpening = envelopeStage === "opening";
+  const isHeroVisible = envelopeStage === "hidden";
+
+  // Déterminer au montage si l'enveloppe a déjà été ouverte sur ce navigateur
   useEffect(() => {
-    if (!envelopeHidden) {
+    let cancelled = false;
+
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+
+      let alreadyOpened = false;
+      try {
+        alreadyOpened =
+          window.localStorage.getItem(ENVELOPE_STORAGE_KEY) === "true";
+      } catch {
+        alreadyOpened = false;
+      }
+
+      if (alreadyOpened) {
+        setEnvelopeStage("hidden");
+        window.dispatchEvent(new Event("envelope-already-opened"));
+      } else {
+        setEnvelopeStage("closed");
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Nettoyer le timer d'animation en cas de démontage
+  useEffect(() => {
+    return () => {
+      if (openTimerRef.current !== null) {
+        clearTimeout(openTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Bloquer le scroll uniquement tant que l'enveloppe est visible
+  useEffect(() => {
+    if (showEnvelopeOverlay) {
       document.body.style.overflow = "hidden";
     } else {
-      document.body.style.overflow = "auto";
+      document.body.style.overflow = "";
     }
     return () => {
       document.body.style.overflow = "";
     };
-  }, [envelopeHidden]);
+  }, [showEnvelopeOverlay]);
 
   const handleOpenEnvelope = () => {
-    if (envelopeOpened) return;
-    setEnvelopeOpened(true);
+    if (envelopeStage !== "closed") return;
+    setEnvelopeStage("opening");
 
-    // D'après le code utilisateur, l'enveloppe disparaît et le scroll est réactivé après 2.4s
-    setTimeout(() => {
-      setEnvelopeHidden(true);
+    try {
+      window.localStorage.setItem(ENVELOPE_STORAGE_KEY, "true");
+    } catch {
+      // Ignore storage quota or privacy-mode errors
+    }
+
+    // L'enveloppe disparaît et le scroll est réactivé après 2.4s
+    openTimerRef.current = setTimeout(() => {
+      openTimerRef.current = null;
+      setEnvelopeStage("hidden");
       if (typeof window !== "undefined") {
         window.dispatchEvent(new Event("envelope-opened"));
       }
@@ -35,59 +88,64 @@ export default function HeroSection() {
   return (
     <>
       {/* ── ENVELOPPE GLOBALE OVERLAY ── */}
-      <div
-        className={`envelope-overlay ${envelopeHidden ? "hidden" : ""}`}
-        id="envelopeOverlay"
-        role="dialog"
-        aria-label="Invitation"
-      >
-        <div className={`envelope-wrapper ${envelopeOpened ? "opened" : ""}`} id="envelopeWrapper">
-          <div className="envelope-body"></div>
-          <div className="envelope-flap"></div>
-          <div className="envelope-seal"></div>
-          <div className="envelope-card-inner">
-            <p
-              style={{
-                fontFamily: "Playfair Display, Georgia, serif",
-                color: "#86437E",
-                fontSize: "17px",
-                fontStyle: "italic",
-                lineHeight: 1.5,
-              }}
-            >
-              Sandrine & Alain Duclot
-              <br />
-              <span style={{ fontSize: "13px", fontStyle: "normal", opacity: 0.6, fontFamily: "DM Sans, sans-serif" }}>
-                vous invitent à leur mariage
-              </span>
-              <br />
-              <span style={{ fontSize: "14px", fontStyle: "normal", opacity: 0.8, fontFamily: "DM Sans, sans-serif", fontWeight: 500, marginTop: "8px", display: "inline-block" }}>
-                23 Janvier 2027
-              </span>
-            </p>
-          </div>
-        </div>
-
-        <button
-          className="open-btn"
-          id="openBtn"
-          aria-label="Ouvrir l'invitation"
-          onClick={handleOpenEnvelope}
-          style={{
-            opacity: envelopeOpened ? 0 : 1,
-            pointerEvents: envelopeOpened ? "none" : "auto",
-          }}
+      {showEnvelopeOverlay && (
+        <div
+          className="envelope-overlay"
+          id="envelopeOverlay"
+          role="dialog"
+          aria-label="Invitation"
         >
-          Ouvrir l&apos;invitation
-        </button>
-      </div>
+          <div
+            className={`envelope-wrapper ${isEnvelopeOpening ? "opened" : ""}`}
+            id="envelopeWrapper"
+          >
+            <div className="envelope-body"></div>
+            <div className="envelope-flap"></div>
+            <div className="envelope-seal"></div>
+            <div className="envelope-card-inner">
+              <p
+                style={{
+                  fontFamily: "Playfair Display, Georgia, serif",
+                  color: "#86437E",
+                  fontSize: "17px",
+                  fontStyle: "italic",
+                  lineHeight: 1.5,
+                }}
+              >
+                Sandrine & Alain Duclot
+                <br />
+                <span style={{ fontSize: "13px", fontStyle: "normal", opacity: 0.6, fontFamily: "DM Sans, sans-serif" }}>
+                  vous invitent à leur mariage
+                </span>
+                <br />
+                <span style={{ fontSize: "14px", fontStyle: "normal", opacity: 0.8, fontFamily: "DM Sans, sans-serif", fontWeight: 500, marginTop: "8px", display: "inline-block" }}>
+                  23 Janvier 2027
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <button
+            className="open-btn"
+            id="openBtn"
+            aria-label="Ouvrir l'invitation"
+            onClick={handleOpenEnvelope}
+            style={{
+              opacity: isEnvelopeOpening ? 0 : 1,
+              pointerEvents: isEnvelopeOpening ? "none" : "auto",
+            }}
+          >
+            Ouvrir l&apos;invitation
+          </button>
+        </div>
+      )}
 
       {/* ── CONTENU PRINCIPAL (HERO) ── */}
       <section
         id="accueil"
         className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden py-24"
         style={{
-          opacity: envelopeHidden ? 1 : 0,
+          opacity: showEnvelopeOverlay ? 0 : 1,
           transition: "opacity 1.2s ease",
           background: "linear-gradient(180deg, #683c61 0%, #9b5185 45%, #ca7395 100%)",
         }}
@@ -110,7 +168,7 @@ export default function HeroSection() {
           {/* Surtitre */}
           <motion.p
             initial={{ opacity: 0, y: 10 }}
-            animate={envelopeHidden ? { opacity: 1, y: 0 } : {}}
+            animate={isHeroVisible ? { opacity: 1, y: 0 } : {}}
             transition={{ duration: 1, delay: 0.2 }}
             className="font-sans text-xs uppercase tracking-[0.3em] text-white/80 font-medium"
           >
@@ -120,7 +178,7 @@ export default function HeroSection() {
           {/* Titre principal */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
-            animate={envelopeHidden ? { opacity: 1, y: 0 } : {}}
+            animate={isHeroVisible ? { opacity: 1, y: 0 } : {}}
             transition={{ duration: 1, delay: 0.4 }}
             style={{ marginTop: "40px" }}
             className="flex flex-col items-center leading-none"
@@ -139,7 +197,7 @@ export default function HeroSection() {
           {/* Séparateur */}
           <motion.div
             initial={{ opacity: 0, scale: 0.5 }}
-            animate={envelopeHidden ? { opacity: 1, scale: 1 } : {}}
+            animate={isHeroVisible ? { opacity: 1, scale: 1 } : {}}
             transition={{ duration: 1, delay: 0.6 }}
             style={{ marginTop: "56px", marginBottom: "56px" }}
             className="flex items-center gap-6"
@@ -154,7 +212,7 @@ export default function HeroSection() {
           {/* Noms et date */}
           <motion.div
             initial={{ opacity: 0, y: 10 }}
-            animate={envelopeHidden ? { opacity: 1, y: 0 } : {}}
+            animate={isHeroVisible ? { opacity: 1, y: 0 } : {}}
             transition={{ duration: 1, delay: 0.8 }}
           >
             <h3 className="font-display text-4xl md:text-5xl text-white" style={{ marginBottom: "20px" }}>
@@ -168,7 +226,7 @@ export default function HeroSection() {
           {/* Compte à rebours */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
-            animate={envelopeHidden ? { opacity: 1, y: 0 } : {}}
+            animate={isHeroVisible ? { opacity: 1, y: 0 } : {}}
             transition={{ duration: 1, delay: 1 }}
             style={{ marginTop: "60px" }}
           >
@@ -181,7 +239,7 @@ export default function HeroSection() {
         <motion.a
           href="#notre-histoire"
           initial={{ opacity: 0 }}
-          animate={envelopeHidden ? { opacity: 1 } : {}}
+          animate={isHeroVisible ? { opacity: 1 } : {}}
           transition={{ duration: 1, delay: 2 }}
           className="absolute bottom-8 left-1/2 -translate-x-1/2 text-white/60 hover:text-white transition-colors z-10"
         >

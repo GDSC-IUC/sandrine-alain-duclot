@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useRef, forwardRef } from "react";
+import { useState, useRef, useEffect, forwardRef } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -8,6 +9,53 @@ import { z } from "zod";
 import SectionWrapper from "@/components/shared/SectionWrapper";
 import GlassCard from "@/components/ui/GlassCard";
 import CalendarWidget from "@/components/ui/CalendarWidget";
+
+const SAVED_PASS_STORAGE_KEY = "wedding_sandrine_alain_rsvp_pass_v1";
+
+function normalizeSavedPass(value: unknown): RsvpResult | null {
+  if (typeof value !== "object" || value === null) return null;
+  const obj = value as Record<string, unknown>;
+  if (
+    typeof obj.guestCode !== "string" ||
+    obj.guestCode.trim().length === 0 ||
+    typeof obj.firstName !== "string" ||
+    typeof obj.lastName !== "string" ||
+    typeof obj.attending !== "boolean"
+  ) {
+    return null;
+  }
+
+  return {
+    id: typeof obj.id === "string" && obj.id.length > 0 ? obj.id : obj.guestCode,
+    guestCode: obj.guestCode,
+    guestType: obj.guestType === "couple" ? "couple" : "single",
+    guestCount:
+      typeof obj.guestCount === "number" && Number.isFinite(obj.guestCount) && obj.guestCount >= 1
+        ? obj.guestCount
+        : 1,
+    firstName: obj.firstName,
+    lastName: obj.lastName,
+    attending: obj.attending,
+    tableNumber: typeof obj.tableNumber === "string" ? obj.tableNumber : null,
+    qrCode: typeof obj.qrCode === "string" ? obj.qrCode : "",
+  };
+}
+
+function savePassToStorage(guest: RsvpResult) {
+  try {
+    window.localStorage.setItem(SAVED_PASS_STORAGE_KEY, JSON.stringify(guest));
+  } catch {
+    // Ignore storage quota or privacy-mode errors
+  }
+}
+
+function removePassFromStorage() {
+  try {
+    window.localStorage.removeItem(SAVED_PASS_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 const FormSchema = z.object({
   firstName: z.string().optional(),
@@ -36,6 +84,19 @@ interface RsvpResult {
   attending: boolean;
   tableNumber: string | null;
   qrCode: string;
+}
+
+interface AmbiguousChoice {
+  id: string;
+  fullName: string;
+  alreadyResponded: boolean;
+}
+
+function formatChoiceLabel(fullName: string): string {
+  return fullName
+    .trim()
+    .replace(/^m\s*&\s*mme\b\.?\s*/i, "M. & Mme ")
+    .replace(/^m\.\s*&\s*mme\.?\s*/i, "M. & Mme ");
 }
 
 const CONFETTI_PIECES = Array.from({ length: 24 }, (_, i) => ({
@@ -83,10 +144,92 @@ export default function RsvpSection() {
   const [loading, setLoading] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const [cardFlipped, setCardFlipped] = useState(false);
+  const [passModalOpen, setPassModalOpen] = useState(false);
   const [guestType, setGuestType] = useState<"single" | "couple" | null>(null);
   const [downloadingPass, setDownloadingPass] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [ambiguousChoices, setAmbiguousChoices] = useState<AmbiguousChoice[] | null>(null);
+  const [selectedInvitedId, setSelectedInvitedId] = useState<string | null>(null);
   const passExportRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const controller = new AbortController();
+
+    const restoreAndSyncPass = async () => {
+      await Promise.resolve();
+      if (cancelled) return;
+
+      let saved: RsvpResult | null = null;
+      try {
+        const raw = window.localStorage.getItem(SAVED_PASS_STORAGE_KEY);
+        if (raw) {
+          saved = normalizeSavedPass(JSON.parse(raw));
+        }
+      } catch {
+        return;
+      }
+
+      if (!saved || cancelled) return;
+
+      setResult(saved);
+
+      try {
+        const res = await fetch(
+          `/api/rsvp/pass?code=${encodeURIComponent(saved.guestCode)}`,
+          { cache: "no-store", signal: controller.signal }
+        );
+        if (cancelled) return;
+
+        if (res.status === 404) {
+          removePassFromStorage();
+          setResult(null);
+          setPassModalOpen(false);
+          return;
+        }
+
+        if (res.ok) {
+          const json = (await res.json()) as {
+            exists?: boolean;
+            guest?: unknown;
+          };
+          const synced = normalizeSavedPass(json.guest);
+          if (synced && !cancelled) {
+            setResult(synced);
+            savePassToStorage(synced);
+          }
+        }
+      } catch {
+        // Keep locally cached pass when offline or request is aborted
+      }
+    };
+
+    void restoreAndSyncPass();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!passModalOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setPassModalOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [passModalOpen]);
 
   const {
     register,
@@ -100,9 +243,15 @@ export default function RsvpSection() {
 
   const attending = useWatch({ control, name: "attending" });
 
+  const clearDisambiguation = () => {
+    setAmbiguousChoices(null);
+    setSelectedInvitedId(null);
+  };
+
   const handleSelectGuestType = (type: "single" | "couple") => {
     setGuestType(type);
     setError(null);
+    clearDisambiguation();
   };
 
   const onSubmit = async (data: FormData) => {
@@ -136,6 +285,17 @@ export default function RsvpSection() {
         throw new Error("Veuillez saisir un numéro de téléphone valide (min. 8 caractères).");
       }
 
+      if (ambiguousChoices && ambiguousChoices.length > 0 && !selectedInvitedId) {
+        const hasAvailableChoice = ambiguousChoices.some(
+          (choice) => !choice.alreadyResponded
+        );
+        throw new Error(
+          hasAvailableChoice
+            ? "Veuillez sélectionner votre invitation dans la liste ci-dessus."
+            : "Toutes les invitations portant ce nom ont déjà été confirmées. Contactez les mariés si besoin."
+        );
+      }
+
       const trimmedEmail = data.email?.trim() || "";
       const guestCount = guestType === "couple" ? 2 : 1;
 
@@ -146,6 +306,7 @@ export default function RsvpSection() {
           guestType,
           firstName: finalFirstName,
           lastName: finalLastName,
+          selectedInvitedId: selectedInvitedId || undefined,
           email: trimmedEmail,
           phone: data.phone.trim(),
           attending: data.attending === "true",
@@ -154,8 +315,21 @@ export default function RsvpSection() {
         }),
       });
       const json = await res.json();
+      if (
+        res.status === 409 &&
+        json.code === "AMBIGUOUS" &&
+        Array.isArray(json.choices)
+      ) {
+        setAmbiguousChoices(json.choices as AmbiguousChoice[]);
+        setSelectedInvitedId(null);
+        setError(null);
+        return;
+      }
       if (!res.ok) throw new Error(json.error ?? "Erreur lors de l'enregistrement.");
+      clearDisambiguation();
       setResult(json.guest);
+      savePassToStorage(json.guest as RsvpResult);
+      setPassModalOpen(true);
       setCardFlipped(false);
       setDownloadError(null);
       if (json.guest.attending) {
@@ -222,7 +396,7 @@ export default function RsvpSection() {
         <h2 className="font-display text-4xl md:text-5xl font-bold text-plum mb-4">RSVP</h2>
         <div className="floral-divider"><span className="text-rose text-xl">❀</span></div>
         <p className="font-sans text-body-lg text-on-surface-variant max-w-xl mx-auto">
-          Votre réponse nous aidera à préparer chaque détail pour vous accueillir dans les meilleures conditions.
+          Afin de nous permettre de préparer votre accueil et votre placement dans les meilleures conditions, nous vous remercions chaleureusement de bien vouloir confirmer votre présence dès que possible.
         </p>
       </div>
 
@@ -291,28 +465,47 @@ export default function RsvpSection() {
                         className="space-y-8 overflow-hidden"
                       >
                         {/* Name row */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
-                          {guestType === "single" ? (
-                            <>
-                              <FormField label="Prénom" error={errors.firstName?.message}>
-                                <input {...register("firstName")} className="wedding-input" placeholder="Sandrine" />
-                              </FormField>
-                              <FormField label="Nom" error={errors.lastName?.message}>
-                                <input {...register("lastName")} className="wedding-input" placeholder="Duclot" />
-                              </FormField>
-                            </>
-                          ) : (
-                            <div className="md:col-span-2">
-                              <FormField label="Nom du couple" error={errors.coupleFamilyName?.message}>
-                                <div className="relative flex items-center">
-                                  <span className="absolute left-4 text-on-surface-variant font-sans text-sm pointer-events-none font-semibold">
-                                    M. &amp; Mme.
-                                  </span>
-                                  <input {...register("coupleFamilyName")} className="wedding-input pl-[90px] w-full" placeholder="Tchoungo" />
-                                </div>
-                              </FormField>
-                            </div>
-                          )}
+                        <div className="space-y-3 pt-4">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            {guestType === "single" ? (
+                              <>
+                                <FormField label="Prénom" error={errors.firstName?.message}>
+                                  <input
+                                    {...register("firstName", { onChange: clearDisambiguation })}
+                                    className="wedding-input"
+                                    placeholder="Sandrine"
+                                  />
+                                </FormField>
+                                <FormField label="Nom" error={errors.lastName?.message}>
+                                  <input
+                                    {...register("lastName", { onChange: clearDisambiguation })}
+                                    className="wedding-input"
+                                    placeholder="Duclot"
+                                  />
+                                </FormField>
+                              </>
+                            ) : (
+                              <div className="md:col-span-2">
+                                <FormField label="Nom du couple" error={errors.coupleFamilyName?.message}>
+                                  <div className="relative flex items-center">
+                                    <span className="absolute left-4 text-on-surface-variant font-sans text-sm pointer-events-none font-semibold">
+                                      M. &amp; Mme.
+                                    </span>
+                                    <input
+                                      {...register("coupleFamilyName", { onChange: clearDisambiguation })}
+                                      className="wedding-input pl-[90px] w-full"
+                                      placeholder="Tchoungo"
+                                    />
+                                  </div>
+                                </FormField>
+                              </div>
+                            )}
+                          </div>
+                          <p className="font-sans text-xs text-on-surface-variant/85 italic leading-relaxed">
+                            {guestType === "single"
+                              ? "Saisissez vos prénom et nom tels qu'ils figurent sur votre invitation (au moins deux noms si vous portez un nom composé)."
+                              : "Saisissez le nom de famille du couple (si plusieurs familles portent le même nom, vous pourrez choisir la vôtre à l'étape suivante)."}
+                          </p>
                         </div>
 
                         {/* Phone / Email */}
@@ -389,6 +582,100 @@ export default function RsvpSection() {
                           {errors.attending && <p className="text-error text-xs mt-1">{errors.attending.message}</p>}
                         </div>
 
+                        {/* Disambiguation Selector */}
+                        <AnimatePresence>
+                          {ambiguousChoices && ambiguousChoices.length > 0 && (
+                            <motion.div
+                              key="disambiguation"
+                              initial={{ opacity: 0, y: 10 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -8 }}
+                              transition={{ duration: 0.25 }}
+                              role="radiogroup"
+                              aria-label="Sélectionner votre invitation"
+                              className="p-5 rounded-2xl border border-rose/35 shadow-sm space-y-3"
+                              style={{
+                                background:
+                                  "linear-gradient(135deg, rgba(255,248,248,0.92) 0%, rgba(250,234,237,0.88) 60%, rgba(248,212,238,0.55) 100%)",
+                              }}
+                            >
+                              <div className="flex items-start gap-2.5">
+                                <span
+                                  className="text-rose text-base leading-5 shrink-0"
+                                  aria-hidden="true"
+                                >
+                                  ❀
+                                </span>
+                                <p className="font-sans text-sm font-semibold text-plum leading-snug">
+                                  Plusieurs familles portent ce nom — sélectionnez votre invitation :
+                                </p>
+                              </div>
+
+                              <div className="space-y-2.5">
+                                {ambiguousChoices.map((choice) => {
+                                  const isSelected = selectedInvitedId === choice.id;
+                                  const isDisabled = choice.alreadyResponded;
+
+                                  return (
+                                    <button
+                                      key={choice.id}
+                                      type="button"
+                                      role="radio"
+                                      aria-checked={isSelected}
+                                      disabled={isDisabled}
+                                      onClick={() => {
+                                        setSelectedInvitedId(choice.id);
+                                        setError(null);
+                                      }}
+                                      className={`w-full flex items-center justify-between gap-3 px-4 py-3.5 rounded-xl border text-left transition-all duration-200 ${
+                                        isDisabled
+                                          ? "border-outline-variant/60 bg-white/40 text-on-surface-variant/60 cursor-not-allowed"
+                                          : isSelected
+                                          ? "border-rose bg-rose/10 text-plum shadow-sm cursor-pointer ring-1 ring-rose/40"
+                                          : "border-lilac/40 bg-white/75 text-plum hover:border-rose/60 hover:bg-white cursor-pointer"
+                                      }`}
+                                    >
+                                      <span className="font-sans text-sm font-semibold leading-snug break-words">
+                                        {formatChoiceLabel(choice.fullName)}
+                                      </span>
+
+                                      {isDisabled ? (
+                                        <span className="shrink-0 font-sans text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-outline-variant/40 text-on-surface-variant">
+                                          Déjà confirmé
+                                        </span>
+                                      ) : (
+                                        <span
+                                          className={`shrink-0 w-5 h-5 rounded-full border flex items-center justify-center transition-colors ${
+                                            isSelected
+                                              ? "border-rose bg-rose text-white"
+                                              : "border-lilac/70 bg-white"
+                                          }`}
+                                          aria-hidden="true"
+                                        >
+                                          {isSelected && (
+                                            <svg
+                                              width="12"
+                                              height="12"
+                                              viewBox="0 0 24 24"
+                                              fill="none"
+                                              stroke="currentColor"
+                                              strokeWidth="3"
+                                              strokeLinecap="round"
+                                              strokeLinejoin="round"
+                                            >
+                                              <polyline points="20 6 9 17 4 12" />
+                                            </svg>
+                                          )}
+                                        </span>
+                                      )}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+
                         {/* Error */}
                         {error && (
                           <motion.div
@@ -419,7 +706,9 @@ export default function RsvpSection() {
                                 <line x1="22" y1="2" x2="11" y2="13" />
                                 <polygon points="22 2 15 22 11 13 2 9 22 2" />
                               </svg>
-                              Envoyer ma réponse
+                              {ambiguousChoices && ambiguousChoices.length > 0 && selectedInvitedId
+                                ? "Confirmer cette invitation"
+                                : "Envoyer ma réponse"}
                             </>
                           )}
                         </button>
@@ -438,6 +727,20 @@ export default function RsvpSection() {
               className="relative"
             >
               <Confetti active={showConfetti} />
+              {!passModalOpen && (
+                <div className="mb-5 flex justify-center">
+                  <span
+                    className="inline-flex items-center justify-center rounded-full border px-4 py-1.5 text-center font-sans text-xs font-medium leading-snug"
+                    style={{
+                      backgroundColor: "rgba(146, 168, 126, 0.16)",
+                      borderColor: "rgba(146, 168, 126, 0.45)",
+                      color: "#4F633F",
+                    }}
+                  >
+                    ✓ Confirmation enregistrée sur cet appareil — vous pouvez retélécharger votre passe à tout moment.
+                  </span>
+                </div>
+              )}
               <DigitalPass
                 guest={result}
                 flipped={cardFlipped}
@@ -491,24 +794,181 @@ export default function RsvpSection() {
                     )}
                   </button>
 
+                  <button
+                    type="button"
+                    onClick={() => setPassModalOpen(true)}
+                    className="btn-secondary text-sm px-6 py-2.5 flex items-center justify-center gap-2"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="15 3 21 3 21 9" />
+                      <polyline points="9 21 3 21 3 15" />
+                      <line x1="21" y1="3" x2="14" y2="10" />
+                      <line x1="3" y1="21" x2="10" y2="14" />
+                    </svg>
+                    Afficher mon passe en plein écran
+                  </button>
+
                   {downloadError && (
                     <p className="text-center text-error font-sans text-xs max-w-sm">
                       ⚠️ {downloadError}
                     </p>
                   )}
-
-                  {/* Dedicated off-screen flat printable pass for html2canvas (explicit hex/rgba only) */}
-                  <PrintablePass ref={passExportRef} guest={result} />
                 </div>
               ) : (
-                <p className="text-center font-sans text-sm text-on-surface-variant mt-5 max-w-md mx-auto">
-                  Votre réponse a bien été enregistrée. Merci de nous avoir prévenus — vous nous manquerez le 23 janvier 2027.
-                </p>
+                <div className="mt-5 flex flex-col items-center gap-4">
+                  <p className="text-center font-sans text-sm text-on-surface-variant max-w-md mx-auto">
+                    Votre réponse a bien été enregistrée. Merci de nous avoir prévenus — vous nous manquerez le 23 janvier 2027.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setPassModalOpen(true)}
+                    className="btn-secondary text-sm px-6 py-2.5 flex items-center justify-center gap-2"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="15 3 21 3 21 9" />
+                      <polyline points="9 21 3 21 3 15" />
+                      <line x1="21" y1="3" x2="14" y2="10" />
+                      <line x1="3" y1="21" x2="10" y2="14" />
+                    </svg>
+                    Afficher mon passe en plein écran
+                  </button>
+                </div>
               )}
             </motion.div>
           )}
         </AnimatePresence>
       </div>
+
+      {/* Dedicated off-screen flat printable pass for html2canvas (explicit hex/rgba only) */}
+      {result && result.attending && <PrintablePass ref={passExportRef} guest={result} />}
+
+      {/* Full-Screen Blocking Pass Overlay Modal */}
+      {typeof document !== "undefined" &&
+        result &&
+        createPortal(
+          <AnimatePresence>
+            {passModalOpen && (
+              <motion.div
+                key="rsvp-pass-modal-backdrop"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.25 }}
+                className="fixed inset-0 z-[1100] bg-[#22191C]/75 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
+              >
+                <motion.div
+                  key="rsvp-pass-modal-card"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="rsvp-pass-modal-title"
+                  initial={{ opacity: 0, scale: 0.92, y: 20 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.94, y: 16 }}
+                  transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                  className="max-w-lg w-full my-auto relative rounded-3xl p-6 sm:p-8 bg-[#FFF8F8] border border-lilac/60 shadow-2xl"
+                >
+                  <div className="pointer-events-none absolute inset-0 rounded-3xl overflow-hidden">
+                    <Confetti active={showConfetti} />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setPassModalOpen(false)}
+                    aria-label="Fermer et continuer sur le site"
+                    className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-white/85 border border-lilac/50 text-plum hover:bg-rose/10 hover:border-rose/60 transition-colors flex items-center justify-center cursor-pointer"
+                  >
+                    ✕
+                  </button>
+
+                  <div className="text-center mb-6 pr-8 pl-8 relative z-10">
+                    <p className="font-sans text-label-sm text-primary uppercase tracking-[0.22em] mb-1.5">
+                      Confirmation enregistrée !
+                    </p>
+                    <h3
+                      id="rsvp-pass-modal-title"
+                      className="font-display text-2xl sm:text-3xl font-bold text-plum leading-tight"
+                    >
+                      Merci pour votre réponse
+                    </h3>
+                  </div>
+
+                  <div className="relative z-10">
+                    <DigitalPass
+                      guest={result}
+                      flipped={cardFlipped}
+                      onFlip={() => {
+                        if (result.attending) setCardFlipped((prev) => !prev);
+                      }}
+                    />
+
+                    {result.attending ? (
+                      <div className="mt-5 flex flex-col items-center gap-3.5">
+                        <p className="text-center font-sans text-sm text-on-surface-variant">
+                          {cardFlipped
+                            ? "✨ Cliquez sur la carte pour revenir au recto"
+                            : "✨ Cliquez sur la carte pour voir votre QR code"}
+                        </p>
+
+                        <button
+                          type="button"
+                          onClick={handleDownloadPass}
+                          disabled={downloadingPass}
+                          className="btn-primary w-full sm:w-auto text-sm px-6 py-3 flex items-center justify-center gap-2"
+                        >
+                          {downloadingPass ? (
+                            <>
+                              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="animate-spin">
+                                <line x1="12" y1="2" x2="12" y2="6" />
+                                <line x1="12" y1="18" x2="12" y2="22" />
+                                <line x1="4.93" y1="4.93" x2="7.76" y2="7.76" />
+                                <line x1="16.24" y1="16.24" x2="19.07" y2="19.07" />
+                                <line x1="2" y1="12" x2="6" y2="12" />
+                                <line x1="18" y1="12" x2="22" y2="12" />
+                                <line x1="4.93" y1="19.07" x2="7.76" y2="16.24" />
+                                <line x1="16.24" y1="7.76" x2="19.07" y2="4.93" />
+                              </svg>
+                              Préparation du passe...
+                            </>
+                          ) : (
+                            <>
+                              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                <polyline points="7 10 12 15 17 10" />
+                                <line x1="12" y1="15" x2="12" y2="3" />
+                              </svg>
+                              Télécharger mon passe (PNG)
+                            </>
+                          )}
+                        </button>
+
+                        {downloadError && (
+                          <p className="text-center text-error font-sans text-xs max-w-sm">
+                            ⚠️ {downloadError}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-center font-sans text-sm text-on-surface-variant mt-5 max-w-md mx-auto">
+                        Votre réponse a bien été enregistrée. Merci de nous avoir prévenus — vous nous manquerez le 23 janvier 2027.
+                      </p>
+                    )}
+
+                    <div className="mt-5 flex justify-center">
+                      <button
+                        type="button"
+                        onClick={() => setPassModalOpen(false)}
+                        className="btn-secondary w-full sm:w-auto text-sm px-6 py-2.5 flex items-center justify-center"
+                      >
+                        Continuer la visite du site
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
     </SectionWrapper>
   );
 }
@@ -582,14 +1042,14 @@ function DigitalPass({ guest, flipped, onFlip }: { guest: RsvpResult; flipped: b
               </p>
             </div>
 
-            <div className="flex justify-between items-end">
-              <div>
+            <div className="flex justify-between items-end gap-4">
+              <div className="min-w-0 flex-1">
                 <p className="font-sans text-[10px] text-on-surface-variant uppercase tracking-wider">Table</p>
-                <p className="font-display text-xl font-bold text-plum">
+                <p className="font-display text-base sm:text-lg font-bold text-plum leading-tight break-words">
                   {guest.tableNumber ?? "À confirmer"}
                 </p>
               </div>
-              <div className="text-right">
+              <div className="text-right shrink-0">
                 <p className="font-sans text-[10px] text-on-surface-variant uppercase tracking-wider">Accès</p>
                 <p className="font-sans text-xs font-semibold" style={{ color: guest.attending ? "#738A5F" : "#ba1a1a" }}>
                   {guest.attending ? "✓ Confirmé" : "Absent(e)"}
@@ -747,7 +1207,7 @@ const PrintablePass = forwardRef<HTMLDivElement, { guest: RsvpResult }>(function
           }}
         >
           {/* Guest info */}
-          <div style={{ flex: 1 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
             <p
               style={{
                 margin: "0 0 4px",
@@ -768,13 +1228,22 @@ const PrintablePass = forwardRef<HTMLDivElement, { guest: RsvpResult }>(function
                 fontWeight: 700,
                 color: "#22191C",
                 lineHeight: 1.25,
+                wordBreak: "break-word",
               }}
             >
               {guest.firstName} {guest.lastName}
             </p>
 
-            <div style={{ display: "flex", gap: "24px", marginBottom: "16px" }}>
-              <div>
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "flex-start",
+                gap: "12px 20px",
+                marginBottom: "16px",
+              }}
+            >
+              <div style={{ flexShrink: 0 }}>
                 <p
                   style={{
                     margin: "0 0 2px",
@@ -792,13 +1261,14 @@ const PrintablePass = forwardRef<HTMLDivElement, { guest: RsvpResult }>(function
                     fontSize: "14px",
                     fontWeight: 700,
                     color: guest.attending ? "#556B43" : "#BA1A1A",
+                    whiteSpace: "nowrap",
                   }}
                 >
                   {guest.attending ? "✓ Confirmé(e)" : "Absent(e)"}
                 </p>
               </div>
 
-              <div>
+              <div style={{ minWidth: 0, flexShrink: 1 }}>
                 <p
                   style={{
                     margin: "0 0 2px",
@@ -816,13 +1286,15 @@ const PrintablePass = forwardRef<HTMLDivElement, { guest: RsvpResult }>(function
                     fontSize: "14px",
                     fontWeight: 700,
                     color: "#86437E",
+                    lineHeight: 1.25,
+                    wordBreak: "break-word",
                   }}
                 >
                   {guest.tableNumber ?? "À confirmer"}
                 </p>
               </div>
 
-              <div>
+              <div style={{ flexShrink: 0 }}>
                 <p
                   style={{
                     margin: "0 0 2px",
@@ -840,6 +1312,7 @@ const PrintablePass = forwardRef<HTMLDivElement, { guest: RsvpResult }>(function
                     fontSize: "14px",
                     fontWeight: 700,
                     color: "#22191C",
+                    whiteSpace: "nowrap",
                   }}
                 >
                   {guest.guestCount}

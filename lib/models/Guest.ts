@@ -12,6 +12,7 @@ export interface IGuest extends Document {
   dietaryReq: string;
   message?: string;
   tableNumber: string | null;
+  invitedGuestId?: mongoose.Types.ObjectId | null;
   qrCode: string;
   checkedIn: boolean;
   checkedInAt: Date | null;
@@ -41,6 +42,7 @@ const GuestSchema = new Schema<IGuest>(
     dietaryReq: { type: String, default: "Aucun" },
     message: { type: String, trim: true },
     tableNumber: { type: String, default: null, trim: true },
+    invitedGuestId: { type: Schema.Types.ObjectId, ref: "InvitedGuest", default: null },
     qrCode: { type: String, required: true },
     checkedIn: { type: Boolean, default: false },
     checkedInAt: { type: Date, default: null },

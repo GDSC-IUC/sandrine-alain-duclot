@@ -4,6 +4,7 @@ import { z } from "zod";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import Guest from "@/lib/models/Guest";
+import InvitedGuest from "@/lib/models/InvitedGuest";
 
 const UpdateGuestSchema = z.object({
   tableNumber: z
@@ -35,6 +36,7 @@ interface RawGuestRecord {
   dietaryReq?: string | null;
   message?: string | null;
   tableNumber?: string | null;
+  invitedGuestId?: mongoose.Types.ObjectId | string | null;
   qrCode: string;
   checkedIn?: boolean | null;
   checkedInAt?: Date | string | null;
@@ -142,6 +144,25 @@ export async function PATCH(
       );
     }
 
+    if (data.attending !== undefined) {
+      const nextStatus = data.attending ? "confirmed" : "declined";
+      const filter = updatedGuest.invitedGuestId
+        ? {
+            $or: [
+              { rsvpGuestId: updatedGuest._id },
+              {
+                _id: updatedGuest.invitedGuestId,
+                $or: [{ rsvpGuestId: updatedGuest._id }, { rsvpGuestId: null }],
+              },
+            ],
+          }
+        : { rsvpGuestId: updatedGuest._id };
+
+      await InvitedGuest.updateMany(filter, {
+        $set: { rsvpStatus: nextStatus },
+      });
+    }
+
     return NextResponse.json({
       success: true,
       guest: serializeGuest(updatedGuest),
@@ -174,11 +195,26 @@ export async function DELETE(
 
     await connectToDatabase();
 
-    const deletedGuest = await Guest.findByIdAndDelete(id).lean();
+    const deletedGuest = await Guest.findByIdAndDelete(id).lean<RawGuestRecord | null>();
     if (!deletedGuest) {
       return NextResponse.json(
         { error: "Invité introuvable." },
         { status: 404 }
+      );
+    }
+
+    await InvitedGuest.updateMany(
+      { rsvpGuestId: deletedGuest._id },
+      { $set: { rsvpGuestId: null, rsvpStatus: "pending" } }
+    );
+
+    if (deletedGuest.invitedGuestId) {
+      await InvitedGuest.updateOne(
+        {
+          _id: deletedGuest.invitedGuestId,
+          $or: [{ rsvpGuestId: deletedGuest._id }, { rsvpGuestId: null }],
+        },
+        { $set: { rsvpGuestId: null, rsvpStatus: "pending" } }
       );
     }
 
