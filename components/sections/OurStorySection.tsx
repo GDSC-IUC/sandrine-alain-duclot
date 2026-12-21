@@ -29,7 +29,7 @@ const MILESTONES = [
     desc: "ACTE 1 : Au centre d'État civil de Déido et Akwa Nord, l'Officier dudit centre a prononcé leur union par le mariage civil après qu'ils ont déclaré vouloir l'un et l'autre se prendre pour époux.",
   },
   {
-    period: "05 Décembre 2007",
+    period: "05 Décembre 2012",
     title: "Un autre grand jour — Acte 2",
     desc: "ACTE 2 : Pour une union traditionnelle selon les rites et coutumes locaux, le mariage coutumier s'est célébré à Badjonzou par Bazou.",
   },
