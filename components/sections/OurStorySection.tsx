@@ -24,7 +24,7 @@ const MILESTONES = [
     desc: "Alain Duclot et Sandrine, après avoir réfléchi ensemble sur le devenir de leur relation amoureuse, ont pris la résolution de se rendre aux domiciles des parents et futurs beaux-parents, pour rendre effective la demande en mariage.",
   },
   {
-    period: "05 Décembre 2002",
+    period: "05 Janvier 2002",
     title: "Le grand jour — Acte 1",
     desc: "ACTE 1 : Au centre d'État civil de Déido et Akwa Nord, l'Officier dudit centre a prononcé leur union par le mariage civil après qu'ils ont déclaré vouloir l'un et l'autre se prendre pour époux.",
   },

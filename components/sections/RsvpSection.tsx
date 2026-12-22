@@ -396,7 +396,7 @@ export default function RsvpSection() {
         <h2 className="font-display text-4xl md:text-5xl font-bold text-plum mb-4">RSVP</h2>
         <div className="floral-divider"><span className="text-rose text-xl">❀</span></div>
         <p className="font-sans text-body-lg text-on-surface-variant max-w-xl mx-auto">
-          Afin de nous permettre de préparer votre accueil et votre placement dans les meilleures conditions, nous vous remercions chaleureusement de bien vouloir confirmer votre présence dès que possible.
+          Afin de nous permettre de préparer votre accueil et installation dans les meilleures conditions, nous vous remercions chaleureusement de bien vouloir confirmer votre présence dès que possible.
         </p>
       </div>
 
